@@ -2,114 +2,42 @@
 //  Login.swift
 //  FocaiiTests
 //
-//  Created by Siluni on 2025-04-25.
+//  Tests for the login rules in LoginValidator. They don't touch Firebase,
+//  so they run offline and fail if the rules change.
 //
 
-import XCTest
+import Foundation
+import Testing
 @testable import Focaii
 
-final class LoginViewTests: XCTestCase {
+struct LoginValidatorTests {
 
-    var authModel: MockAuthModel!
-    
-    override func setUp() {
-        super.setUp()
-        authModel = MockAuthModel()
+    @Test func rejectsEmptyUsernameAndPassword() {
+        #expect(LoginValidator.inputError(username: "", password: "") == LoginValidator.missingFieldsMessage)
     }
 
-    override func tearDown() {
-        authModel = nil
-        super.tearDown()
+    @Test func rejectsMissingPassword() {
+        #expect(LoginValidator.inputError(username: "siluni", password: "") == LoginValidator.missingFieldsMessage)
     }
 
-    func testEmptyCredentials() {
-        let loginView = LoginView(authModel: authModel)
-        
-        loginView.username = ""
-        loginView.password = ""
-        
-        loginView.checkUserCredentials()
-        
-        DispatchQueue.main.async {
-            if let errorMessage = loginView.errorMessage {
-                XCTAssertEqual(errorMessage, "Please enter both username and password.")
-            } else {
-                XCTFail("Error message should not be nil.")
-            }
-        }
+    @Test func rejectsMissingUsername() {
+        #expect(LoginValidator.inputError(username: "", password: "secret123") == LoginValidator.missingFieldsMessage)
     }
 
-    func testSuccessfulLogin() {
-            let loginView = LoginView(authModel: authModel, username: "Siluni", password: "tancy123")
-
-            authModel.shouldSucceed = true
-
-            let expectation = self.expectation(description: "Successful login")
-
-            authModel.loginCompletion = {
-                XCTAssertTrue(self.authModel.loginCalled)
-                XCTAssertEqual(self.authModel.lastUsername, "Siluni")
-                XCTAssertEqual(self.authModel.lastPassword, "tancy123")
-                XCTAssertNil(loginView.errorMessage)
-                expectation.fulfill()
-            }
-
-            loginView.checkUserCredentials()
-
-            waitForExpectations(timeout: 1)
-        }
-
-    func testFailedLogin() {
-        let loginView = LoginView(authModel: authModel, username: "Siluni", password: "wrongpassword")
-        
-        authModel.shouldSucceed = false
-        
-        let expectation = self.expectation(description: "Failed login")
-
-        authModel.loginCompletion = {
-            XCTAssertTrue(self.authModel.loginCalled)
-            XCTAssertEqual(self.authModel.lastUsername, "Siluni")
-            XCTAssertEqual(self.authModel.lastPassword, "wrongpassword")
-            XCTAssertNil(loginView.errorMessage)
-            
-            DispatchQueue.main.async {
-                if let errorMessage = loginView.errorMessage {
-                    XCTAssertEqual(errorMessage, "Please enter both username and password.")
-                } else {
-                    XCTFail("Error message should not be nil.")
-                }
-            }
-            
-            expectation.fulfill()
-        }
-        
-        loginView.checkUserCredentials()
-        
-        waitForExpectations(timeout: 1)
+    @Test func rejectsWhitespaceOnlyUsername() {
+        #expect(LoginValidator.inputError(username: "   ", password: "secret123") == LoginValidator.missingFieldsMessage)
     }
-}
 
+    @Test func acceptsFilledInForm() {
+        #expect(LoginValidator.inputError(username: "siluni", password: "secret123") == nil)
+    }
 
-class MockAuthModel: AuthModel {
-    var loginCalled = false
-    var lastUsername = ""
-    var lastPassword = ""
-    var shouldSucceed = true
-    var loginCompletion: (() -> Void)? = nil
+    @Test func showsErrorWhenLoginFails() {
+        let error = NSError(domain: "login", code: 401)
+        #expect(LoginValidator.message(for: error) == LoginValidator.invalidCredentialsMessage)
+    }
 
-    override func login(username: String, password: String, completion: @escaping (Error?) -> Void) {
-        loginCalled = true
-        lastUsername = username
-        lastPassword = password
-
-        DispatchQueue.main.async {
-            if self.shouldSucceed {
-                completion(nil)
-            } else {
-                let error = NSError(domain: "login", code: 401, userInfo: [NSLocalizedDescriptionKey: "Invalid credentials"])
-                completion(error)
-            }
-            self.loginCompletion?()
-        }
+    @Test func clearsErrorWhenLoginSucceeds() {
+        #expect(LoginValidator.message(for: nil) == nil)
     }
 }
