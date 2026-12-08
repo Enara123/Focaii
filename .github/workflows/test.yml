@@ -1,0 +1,53 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      # The real Firebase config is not committed. Unit tests don't call
+      # Firebase, so a placeholder lets the app target build and launch.
+      - name: Add placeholder Firebase config
+        run: |
+          cat > GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>API_KEY</key><string>AIzaSyA00000000000000000000000000000000</string>
+            <key>GCM_SENDER_ID</key><string>000000000000</string>
+            <key>BUNDLE_ID</key><string>com.example.focaii</string>
+            <key>PROJECT_ID</key><string>focaii-ci</string>
+            <key>STORAGE_BUCKET</key><string>focaii-ci.appspot.com</string>
+            <key>GOOGLE_APP_ID</key><string>1:000000000000:ios:0000000000000000</string>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Pick a simulator
+        id: sim
+        run: |
+          # Newest iOS runtime first, since the app targets iOS 18.2.
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          d = json.load(sys.stdin)['devices']
+          ver = lambda k: [int(n) for n in re.findall(r'\d+', k.split('iOS-')[-1])]
+          ios = sorted((k for k in d if 'iOS' in k), key=ver, reverse=True)
+          print(next(x['udid'] for k in ios for x in d[k] if x['name'].startswith('iPhone')))
+          ")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: |
+          xcodebuild test \
+            -project Focaii.xcodeproj \
+            -scheme Focaii \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:FocaiiTests \
+            CODE_SIGNING_ALLOWED=NO
