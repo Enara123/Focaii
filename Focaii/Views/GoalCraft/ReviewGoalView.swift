@@ -124,7 +124,7 @@ struct ReviewGoalView: View {
     //MARK: - Firebase function to store goal
     func submitGoalToFirestore() {
         let db = Firestore.firestore()
-        guard let userId = Auth.auth().currentUser?.uid else { return }
+        guard let username = CurrentUser.username else { return }
 
         let goalData: [String: Any] = [
             "goalName": goalDraft.goalName,
@@ -139,7 +139,7 @@ struct ReviewGoalView: View {
         ]
 
         db.collection("usernames")
-            .document("Siluni")
+            .document(username)
             .collection("goals")
             .addDocument(data: goalData) { error in
                 if let error = error {

@@ -66,10 +66,10 @@ class GoalsViewModel: ObservableObject {
     @Published var allTaskInfos: [TaskInfo] = []
     
     func fetchGoals() {
-//        guard let userId = Auth.auth().currentUser?.uid else { return }
+        guard let username = CurrentUser.username else { return }
         let db = Firestore.firestore()
-        
-        db.collection("usernames").document("Siluni").collection("goals").getDocuments { snapshot, error in
+
+        db.collection("usernames").document(username).collection("goals").getDocuments { snapshot, error in
             if let error = error {
                 print("Error fetching goals: \(error.localizedDescription)")
                 return

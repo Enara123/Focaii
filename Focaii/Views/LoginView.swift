@@ -99,15 +99,19 @@ struct LoginView: View {
     // MARK: - Methods
     
     func checkUserCredentials() {
-        if let inputError = LoginValidator.inputError(username: username, password: password) {
-            errorMessage = inputError
-            return
+        if username.isEmpty || password.isEmpty {
+            errorMessage = "Please enter both username and password."
         }
-        authModel.login(username: username, password: password) { error in
-            if let error = error {
-                print("Login error: \(error.localizedDescription)")
+        else {
+            authModel.login(username: username, password: password) { error in
+                if let error = error {
+                    print("Login error: \(error.localizedDescription)")
+                    errorMessage = "Incorrect login credentials. Please try again."
+                } else {
+                    errorMessage = nil
+                    print("Login successful")
+                }
             }
-            errorMessage = LoginValidator.message(for: error)
         }
     }
 }

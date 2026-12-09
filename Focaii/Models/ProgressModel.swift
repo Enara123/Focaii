@@ -16,7 +16,8 @@ class ProgressViewModel: ObservableObject {
     
     // Fetch goals from Firestore
     func fetchGoals() {
-        db.collection("usernames").document("Siluni").collection("progress")
+        guard let username = CurrentUser.username else { return }
+        db.collection("usernames").document(username).collection("progress")
             .getDocuments { snapshot, error in
                 if let error = error {
                     print("Error fetching goals: \(error.localizedDescription)")
