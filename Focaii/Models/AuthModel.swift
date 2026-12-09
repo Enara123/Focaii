@@ -40,6 +40,8 @@ class AuthModel: ObservableObject {
             }
             
             if let user = result?.user {
+                CurrentUser.username = username
+
                 // Save the email mapped to the username in Firestore
                 self.db.collection("usernames").document(username).setData([
                     "email": email
@@ -83,6 +85,7 @@ class AuthModel: ObservableObject {
                     completion(error)
                 } else {
                     DispatchQueue.main.async {
+                        CurrentUser.username = username
                         self.user = result?.user
                         self.isLoggedIn = true
                         print("User Logged is: \(String(describing: self.user))")
@@ -111,6 +114,7 @@ class AuthModel: ObservableObject {
     func logout() {
         do {
             try Auth.auth().signOut()
+            CurrentUser.username = nil
             self.user = nil
             self.isLoggedIn = false
             print("Successfully logged out.")
